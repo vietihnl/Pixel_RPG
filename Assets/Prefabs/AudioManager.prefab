@@ -44,14 +44,24 @@ MonoBehaviour:
   m_GameObject: {fileID: 3947596616047611833}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: cb5f22e858dc8b24faf08944d5552179, type: 3}
+  m_Script: {fileID: 11500000, guid: 6503a09db62610a42b165288d18c6512, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: '::'
+  m_EditorClassIdentifier: Assembly-CSharp::AudioManager
   effectAudioSource: {fileID: 7907662596173319037}
   defaultAudioSource: {fileID: 6925858830306210768}
+  bossAudioSource: {fileID: 5639131152899010308}
+  defaultBgmClip: {fileID: 8300000, guid: 014b325dea4464f4eba25d9aa889dfad, type: 3}
+  bossBgmClip: {fileID: 0}
+  victoryBgmClip: {fileID: 0}
+  playBgmOnStart: 1
+  bgmVolume: 0.4
   shootClip: {fileID: 8300000, guid: 0d4550834b614fb40ac5b23ee2453581, type: 3}
   reloadClip: {fileID: 8300000, guid: ad9d308e869bbc44484ef22ac644bb7a, type: 3}
   coinClip: {fileID: 8300000, guid: 3761c0504a335fb46bd1a956385960cb, type: 3}
+  gateClip: {fileID: 0}
+  victoryClip: {fileID: 0}
+  gameOverClip: {fileID: 0}
+  sfxVolume: 0.8
 --- !u!1 &4097493130773762628
 GameObject:
   m_ObjectHideFlags: 0
@@ -224,7 +234,7 @@ AudioSource:
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
   m_audioClip: {fileID: 0}
-  m_Resource: {fileID: 8300000, guid: 158938bf6ee0d2a4a9b7f5386406e2a7, type: 3}
+  m_Resource: {fileID: 8300000, guid: 014b325dea4464f4eba25d9aa889dfad, type: 3}
   m_PlayOnAwake: 1
   m_Volume: 0.25
   m_Pitch: 1

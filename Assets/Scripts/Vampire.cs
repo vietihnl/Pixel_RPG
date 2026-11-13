@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using UnityEngine;
 
 public class Vampire : Enemy
@@ -76,8 +76,9 @@ public class Vampire : Enemy
         if (!IsDead && playerTransform != null)
         {
             Collider2D hitPlayer = Physics2D.OverlapCircle(transform.position, biteRadius, LayerMask.GetMask("Player"));
+            bool inBiteDistance = Vector2.Distance(transform.position, playerTransform.position) <= biteRadius;
 
-            if (hitPlayer != null && playerController != null)
+            if ((hitPlayer != null || inBiteDistance) && playerController != null)
             {
                 // MỞ KHÓA dòng này để trừ máu thực tế ngoài game:
                 playerController.TakeDamage(attackDamage); 

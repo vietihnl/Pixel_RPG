@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using System.Collections;
 using TMPro; // Nếu bạn dùng TextMeshPro cho máu
 
@@ -22,6 +22,12 @@ public class BossNecro : Enemy
         base.Start();
         UpdateHpUI();
         
+        // Phát nhạc nền Boss
+        if (AudioManager.Instance != null)
+        {
+            AudioManager.Instance.PlayBossAudio();
+        }
+
         brainCoroutine = StartCoroutine(BossBrainRoutine());
     }
 
@@ -116,6 +122,12 @@ public class BossNecro : Enemy
     {
         isDead = true;
         if (brainCoroutine != null) StopCoroutine(brainCoroutine); // Dừng bộ não khi chết
+
+        // Trả lại nhạc nền bình thường của màn chơi khi Boss bị hạ
+        if (AudioManager.Instance != null)
+        {
+            AudioManager.Instance.PlayDefaultAudio();
+        }
 
         if (GetAnimator() != null) GetAnimator().SetTrigger("Die");
         if (col != null) col.enabled = false;

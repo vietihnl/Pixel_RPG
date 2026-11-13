@@ -7,8 +7,8 @@ public class RoomController : MonoBehaviour
     [System.Serializable]
     public struct SpawnConfig
     {
-        public Transform spawnPoint;     // Vị trí xuất hiện ngoài Map (Empty GameObject)
-        public GameObject enemyPrefab;   // Kéo Prefab loại quái muốn sinh ra tại vị trí này
+        public Transform spawnPoint;     
+        public GameObject enemyPrefab;  
     }
 
     [Header("--- CẤU HÌNH CỬA / CỌC BẪY ---")]

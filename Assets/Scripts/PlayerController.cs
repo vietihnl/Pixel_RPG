@@ -12,6 +12,23 @@ public class PlayerController : MonoBehaviour
     public InputAction moveAction;
     [SerializeField] private float speed = 5.0f;
 
+    [Header("DASH SETTINGS")]
+    [Tooltip("Phím lướt tùy chọn trong Input System (nếu để trống, tự động nhận phím Space hoặc Shift)")]
+    public InputAction dashAction;
+    [SerializeField] private float dashSpeed = 15f;
+    [SerializeField] private float dashDuration = 0.2f;
+    [SerializeField] private float dashCooldown = 0.8f;
+    [SerializeField] private bool invincibleDuringDash = true;
+    [SerializeField] private AudioClip dashSound;
+    [SerializeField] private TrailRenderer dashTrail;
+
+    private bool isDashing = false;
+    private bool canDash = true;
+    private Vector2 dashDirection;
+
+    public bool IsDashing => isDashing;
+    public bool CanDash => canDash;
+
     private Rigidbody2D rb;
     private Vector2 move;
     private SpriteRenderer spriteRenderer;
@@ -36,6 +53,8 @@ public class PlayerController : MonoBehaviour
     public InputAction TalkAction;
 
     public int TotalMoney => totalMoney; 
+    public float CurrentHp => currentHp;
+    public float MaxHp => maxHp;
 
     private void Awake()
     {
@@ -69,11 +88,22 @@ public class PlayerController : MonoBehaviour
         // Kích hoạt các Input Action mới
         moveAction.Enable();
         TalkAction.Enable();
+        if (dashAction != null && dashAction.bindings.Count > 0)
+        {
+            dashAction.Enable();
+        }
 
         // Khởi tạo các chỉ số cơ bản
         currentHp = maxHp;
         UpdateHpBar();
         UpdateMoneyUI();
+
+        // Tự động kết nối AudioManager và phát nhạc nền
+        if (audioManager == null)
+        {
+            audioManager = AudioManager.Instance;
+        }
+        StartGame();
     }
 
     private void Update()
@@ -83,11 +113,12 @@ public class PlayerController : MonoBehaviour
         move = Vector2.ClampMagnitude(move, 1f); // Tránh hiện tượng đi chéo nhanh hơn đi thẳng
 
         HandleFlipAndAnimation();
+        HandleDashInput();
     }
 
     private void FixedUpdate()
     {
-        if (rb == null) return;
+        if (rb == null || isDashing) return;
 
         // Di chuyển nhân vật dựa theo thời gian cố định ổn định của hệ thống vật lý FixedUpdate
         Vector2 position = (Vector2)rb.position + move * speed * Time.fixedDeltaTime;
@@ -109,9 +140,86 @@ public class PlayerController : MonoBehaviour
         }
     }
 
+    private void HandleDashInput()
+    {
+        if (!canDash || isDashing) return;
+
+        bool isDashPressed = false;
+
+        // 1. Kiểm tra InputAction nếu có gán
+        if (dashAction != null && dashAction.enabled && dashAction.WasPressedThisFrame())
+        {
+            isDashPressed = true;
+        }
+        // 2. Tự động hỗ trợ phím Space (Phím cách) hoặc Shift trên bàn phím
+        else if (Keyboard.current != null && (Keyboard.current.spaceKey.wasPressedThisFrame || Keyboard.current.leftShiftKey.wasPressedThisFrame))
+        {
+            isDashPressed = true;
+        }
+
+        if (isDashPressed)
+        {
+            StartCoroutine(DashRoutine());
+        }
+    }
+
+    private System.Collections.IEnumerator DashRoutine()
+    {
+        canDash = false;
+        isDashing = true;
+
+        // Xác định hướng Dash: nếu đang di chuyển thì lướt theo hướng di chuyển, nếu đứng im thì lướt theo hướng mặt đang nhìn
+        if (move != Vector2.zero)
+        {
+            dashDirection = move.normalized;
+        }
+        else
+        {
+            dashDirection = (spriteRenderer != null && spriteRenderer.flipX) ? Vector2.left : Vector2.right;
+        }
+
+        // Âm thanh lướt
+        if (dashSound != null && audioManager != null)
+        {
+            audioManager.PlayEffect(dashSound);
+        }
+
+        // Bật vệt mờ TrailRenderer nếu có
+        if (dashTrail != null) dashTrail.emitting = true;
+
+        // Hiệu ứng bóng ma (mờ nhẹ và hơi ánh xanh khi lướt tốc độ cao)
+        if (spriteRenderer != null)
+        {
+            spriteRenderer.color = new Color(0.6f, 0.85f, 1f, 0.5f);
+        }
+
+        float timer = 0f;
+        while (timer < dashDuration)
+        {
+            timer += Time.fixedDeltaTime;
+            if (rb != null)
+            {
+                rb.MovePosition((Vector2)rb.position + dashDirection * dashSpeed * Time.fixedDeltaTime);
+            }
+            yield return new WaitForFixedUpdate();
+        }
+
+        // Kết thúc lướt
+        isDashing = false;
+        if (dashTrail != null) dashTrail.emitting = false;
+        if (spriteRenderer != null) spriteRenderer.color = Color.white;
+
+        // Chờ thời gian hồi chiêu Dash
+        yield return new WaitForSeconds(dashCooldown);
+        canDash = true;
+    }
+
     // Hàm nhận sát thương trực tiếp từ bên ngoài (Đạn quái, Thân quái, Bẫy...)
     public void TakeDamage(float damage)
     {
+        // Bất tử trong khi đang Dash lướt né đòn
+        if (isDashing && invincibleDuringDash) return;
+
         if (Time.time < nextDamageTime) return; // Khung thời gian bất tử nhấp nháy gánh sát thương
 
         nextDamageTime = Time.time + damageCooldownSeconds;
@@ -124,7 +232,35 @@ public class PlayerController : MonoBehaviour
     private void Die()
     {
         Debug.Log("[Player] Đã tử trận!");
-        Destroy(gameObject);
+
+        // Khóa điều khiển di chuyển và hành động
+        SetControlsEnabled(false);
+
+        // Hiệu ứng đổi màu tử trận
+        if (spriteRenderer != null)
+        {
+            spriteRenderer.color = new Color(0.6f, 0.2f, 0.2f, 0.8f);
+        }
+
+        // Tắt collider để không nhận thêm va chạm
+        Collider2D col = GetComponent<Collider2D>();
+        if (col != null) col.enabled = false;
+
+        // Kích hoạt giao diện Game Over
+        if (EndGameManager.Instance != null)
+        {
+            EndGameManager.Instance.TriggerGameOver();
+        }
+        else
+        {
+            EndGameManager manager = FindFirstObjectByType<EndGameManager>();
+            if (manager == null)
+            {
+                GameObject obj = new GameObject("EndGameManager");
+                manager = obj.AddComponent<EndGameManager>();
+            }
+            manager.TriggerGameOver();
+        }
     }
 
     protected void UpdateHpBar()
@@ -164,6 +300,26 @@ public class PlayerController : MonoBehaviour
         if (audioManager != null)
         {
             audioManager.PlayDefaultAudio();
+        }
+    }
+
+    public void SetControlsEnabled(bool enabled)
+    {
+        if (enabled)
+        {
+            moveAction.Enable();
+            TalkAction.Enable();
+            if (dashAction != null && dashAction.bindings.Count > 0) dashAction.Enable();
+        }
+        else
+        {
+            moveAction.Disable();
+            TalkAction.Disable();
+            if (dashAction != null) dashAction.Disable();
+            move = Vector2.zero;
+            isDashing = false;
+            if (rb != null) rb.linearVelocity = Vector2.zero;
+            if (animator != null) animator.SetBool("isRun", false);
         }
     }
 }

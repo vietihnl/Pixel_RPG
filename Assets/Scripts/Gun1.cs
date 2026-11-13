@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using UnityEngine.InputSystem;
 using TMPro; // Đảm bảo bạn đã cài đặt TextMeshPro trong Project
 using System.Collections;
@@ -19,6 +19,11 @@ public class Gun1 : MonoBehaviour
     private int currentAmmo;
     private float nextShot;
     private bool isReloading = false;
+
+    // === Public accessors cho PlayerHUD ===
+    public int CurrentAmmo => currentAmmo;
+    public int MaxAmmo => maxAmmo;
+    public bool IsReloading => isReloading;
 
     private void Start()
     {
